@@ -50,7 +50,7 @@ button:focus-visible{outline:4px solid var(--L);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.band.new{animation:none;stroke-dashoffset:0}}
 #vid iframe{flex:1;width:100%;border:0;border-radius:14px;margin-top:10px;background:#000}
 </style></head><body>
-<section class="scr on" id="home"><svg id="hero" viewBox="-40 30 192 178" aria-hidden="true"></svg><h1>Kickbox 30</h1><p>28 minutes. Just follow the screen.</p>
+<section class="scr on" id="home"><svg id="hero" viewBox="-40 30 192 178" aria-hidden="true"></svg><h1>Kickbox 30</h1><p>22 minutes. Just follow the screen.</p>
 <div class="b"><button class="go" id="bGo">Start</button><button id="bMv">Practise the 4 moves</button><button id="bWr">How to wrap hands</button></div></section>
 <section class="scr" id="live"><div class="top"><b id="lab"></b><span id="lft"></span><button class="x" id="xl">Close</button></div><div class="bar"><i id="br"></i></div>
 <div class="main"><div class="pic"><svg id="st" role="img" aria-label="The current move"></svg></div><div class="info"><div class="nm" id="nm"></div><div class="chips" id="ch"></div><div class="clk" id="ck" role="timer"></div><div class="cue" id="cu"></div><div class="tip" id="tp"></div></div></div>
@@ -133,15 +133,9 @@ const W='Warm-up',R=(n,k)=>'Round '+n+' ('+k+' of 3)';
 const RD=[['Jab, cross',c(J,C),'Slow first. Hands back to your face.','Coach: both pads face forward, chin height'],
 ['Jab, cross, hook',c(J,C,'hook'),'Turn your body into the hook.','Coach: turn the blue pad side-on for the hook'],
 ['Jab, cross, kick',c(J,C,'kick'),'Back leg. Hit with your shin.','Coach: both kick pads together, tight to your body',{thai:1}]];
-const N=[seg('prep','Welcome','Say hi',60,{talk:1},'How are you feeling? Any niggles?'),
-seg('work',W,'Arm swings',30,loop('wide','hug'),'Open wide, then hug.','',{step:700}),
-seg('work',W,'Leg swings',30,loop('ls1','ls2'),'Hold something. Swap legs halfway.','',{step:700,half:'Swap legs'}),
-seg('work',W,'Rotations',30,loop('t1','t2'),'Turn side to side. Let your heels lift.','',{step:800}),
-seg('work',W,'Thread the needle',60,loop('tn1','tn2'),'Reach up, then under. Swap arms halfway.','',{step:1700,half:'Swap arms'}),
-seg('work',W,'Squats',30,loop('stand','squat'),'Nice and slow. Chest up.','',{step:1300}),
-seg('work',W,'Punch the air',60,c(J,C),'Easy and loose. Breathe out each punch.','',{air:1}),
-seg('prep','Get ready','Wraps and gloves on',120,{gloves:1},'Quick sip of water.')];
-/* 3 rounds, each done 3 times: 1:30 on, 0:45 off, 1:30 before a new round. Ends on the last hit at 28:00 */
+const N=[seg('prep','Get ready','Punch the air',5,c(J,C),'Gloves on? Here we go.','',{air:1}),
+seg('work','Get moving','Punch the air',60,c(J,C),'Easy and loose. Breathe out each punch.','',{air:1})];
+/* 3 rounds, each done 3 times: 1:30 on, 0:45 off, 1:30 before a new round. 5 seconds to get ready, then 22:00 on the clock */
 RD.forEach((r,i)=>{for(let k=1;k<=3;k++){N.push(seg('work',R(i+1,k),r[0],90,r[1],r[2],r[3],r[4]||{}));const n=RD[i+1];
  if(k<3)N.push(seg('rest','Rest',r[0],45,r[1],'Shake it out. Sip of water.','',{...(r[4]||{}),pre:'Rest. Same again:'}));
  else if(n)N.push(seg('rest','Rest',n[0],90,n[1],n[4]?'Coach: swap to kick pads now':'Shake it out. Sip of water.','',{...(n[4]||{}),pre:'Rest. New one next:'}))}});
@@ -163,9 +157,13 @@ function hand(i){const sk='#d9b08c',fg=(x,y,w=21)=>`<rect x="${x-w/2}" y="${y}" 
  WR.slice(0,i+1).forEach((w,k)=>w[1].forEach((b,q)=>B[b].split(' M').forEach((d,n)=>{d=(n?'M':'')+d;s+=`<path pathLength="1" class="band ${k<i?'old':'new'}" style="animation-delay:${k<i?0:(q+n)*.75}s" d="${d}"/>`})));
  if(i>=6)s+='<rect x="120" y="236" width="34" height="27" rx="4" fill="#fff"/>';return s}
 /* sound */
-let ac,lock;const tone=(f,d,w=0,type='square',v=.35)=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+w;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+d-.04);g.gain.linearRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)};
-/* 3-2-1 = short beeps, start = one long high beep, stop = two low buzzes, swap sides = two quick high beeps, next stretch = one soft note */
-const snd={count:()=>tone(700,.14),start:()=>tone(1400,.9),stop:()=>{tone(220,.45,0,'sawtooth',.45);tone(220,.7,.55,'sawtooth',.45)},swap:()=>{tone(1100,.1);tone(1100,.1,.18)},next:()=>tone(520,.35,0,'sine',.4),done:()=>[660,880,1100].forEach((f,k)=>tone(f,.35,k*.38))};
+let ac,lock,out;
+const bus=()=>{if(out&&out.context===ac)return out;out=ac.createGain();const f=ac.createBiquadFilter(),k=ac.createDynamicsCompressor();f.type='lowpass';f.frequency.value=5200;out.connect(f).connect(k).connect(ac.destination);return out};
+/* one struck note: [frequency ratio, loudness, ring time] for each overtone, soft attack, natural fade */
+const hit=(f,parts,v,w=0)=>{if(!ac)return;const t=ac.currentTime+w;parts.forEach(([m,a,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(bus());o.start(t);o.stop(t+d)})};
+const BELL=[[.5,.35,1.8],[1,1,1.5],[1.19,.4,1.1],[1.56,.3,.8],[2,.45,.9],[2.66,.22,.5],[3.01,.15,.35],[4.1,.08,.2]],WOOD=[[1,1,.32],[3.9,.18,.08]];
+/* 3-2-1 = soft wood taps, start = one boxing bell, stop = three quick bells */
+const snd={count:()=>hit(523,WOOD,1),start:()=>hit(784,BELL,.42),stop:()=>[0,.3,.6].forEach(w=>hit(784,BELL,.36,w)),done:()=>[523,659,784,1047].forEach((f,k)=>hit(f,BELL,.3,k*.17))};
 const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
 /* timer */
 let base=0,t0=0,run=false,cur='home',last={i:-1};
@@ -179,13 +177,12 @@ function jump(t){base=Math.max(0,Math.min(TOTAL,t));t0=Date.now();last={i:-1};ti
 const set=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v};
 function tick(){if(cur!='live')return;const t=el(),done=t>=TOTAL,i=done?N.length-1:idx(t),s=done?END:N[i],into=t-s.at,left=done?0:Math.ceil(s.dur-into-.001);
  if(done&&run){pause();save(0);snd.done()}
- if(run){if(i!==last.i){last={i};s.kind=='work'?snd.start():i&&N[i-1].kind=='work'?snd.stop():snd.next();save(t)}
-  if(s.half&&!last.h&&into>=s.dur/2){last.h=1;snd.swap()}
+ if(run){if(i!==last.i){last={i};s.kind=='work'?snd.start():i&&snd.stop();save(t)}
   if(left<=3&&left>0&&left!==last.s){last.s=left;snd.count()}
   if(Math.floor(t)%5==0&&last.v!==Math.floor(t)){last.v=Math.floor(t);save(t)}}
- document.body.className=s.kind;set('lab',s.lab);set('lft',done?'':Math.ceil((TOTAL-t)/60)+' min left');$('br').style.width=t/TOTAL*100+'%';
+ document.body.className=s.kind;set('lab',s.lab);set('lft',done?'':Math.min(22,Math.ceil((TOTAL-t)/60))+' min left');$('br').style.width=t/TOTAL*100+'%';
  const combo=s.vis.m;$('nm').style.display=combo&&!s.pre&&!s.air?'none':'';set('nm',s.pre||s.name);set('ck',done?'Done':mm(left));$('ck').classList.toggle('end',left<=3&&!done);
- set('cu',s.half&&into>=s.dur/2?s.half+' now.':s.cue);set('tp',s.tip);set('pp',run?'Pause':done?'Start again':'Go')}
+ set('cu',s.cue);set('tp',s.tip);set('pp',run?'Pause':done?'Start again':'Go')}
 /* step screens */
 let mode='mv',si=0;
 function step(){const L=mode=='mv'?MV:WR,m=L[si];$('sl').textContent=(mode=='mv'?'Move ':'Step ')+(si+1)+' of '+L.length;$('sn').textContent=mode=='mv'?m.name:m[0];$('sc').textContent=mode=='mv'?m.cue:m[2];$('sp').textContent=mode=='mv'?m.tip:m[3];$('sw').style.display=mode=='wr'?'':'none';$('sf').textContent=si==L.length-1?'Done':'Next';$('sb').style.visibility=si?'':'hidden';
@@ -203,5 +200,5 @@ $('sw').onclick=()=>{show('vid');if(!$('vid').querySelector('iframe')){const f=d
 $('xv').onclick=()=>{$('vid').querySelector('iframe')?.remove();show('step')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&run){awake();ac&&ac.resume()}});
 if('serviceWorker'in navigator&&isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
-show('home');setInterval(tick,100);requestAnimationFrame(anim);if(TOTAL!==1680)console.error('TOTAL '+TOTAL);
+show('home');setInterval(tick,100);requestAnimationFrame(anim);if(TOTAL!==1325)console.error('TOTAL '+TOTAL);
 </script></body></html>
