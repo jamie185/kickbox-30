@@ -50,8 +50,8 @@ button:focus-visible{outline:4px solid var(--L);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.band.new{animation:none;stroke-dashoffset:0}}
 #vid iframe{flex:1;width:100%;border:0;border-radius:14px;margin-top:10px;background:#000}
 </style></head><body>
-<section class="scr on" id="home"><svg id="hero" viewBox="-40 30 192 178" aria-hidden="true"></svg><h1>Kickbox 30</h1><p>30 minutes. Just follow the screen.</p>
-<div class="b"><button class="go" id="bGo">Start</button><button id="bMv">Practise the 6 moves</button><button id="bWr">How to wrap hands</button></div></section>
+<section class="scr on" id="home"><svg id="hero" viewBox="-40 30 192 178" aria-hidden="true"></svg><h1>Kickbox 30</h1><p>28 minutes. Just follow the screen.</p>
+<div class="b"><button class="go" id="bGo">Start</button><button id="bMv">Practise the 4 moves</button><button id="bWr">How to wrap hands</button></div></section>
 <section class="scr" id="live"><div class="top"><b id="lab"></b><span id="lft"></span><button class="x" id="xl">Close</button></div><div class="bar"><i id="br"></i></div>
 <div class="main"><div class="pic"><svg id="st" role="img" aria-label="The current move"></svg></div><div class="info"><div class="nm" id="nm"></div><div class="chips" id="ch"></div><div class="clk" id="ck" role="timer"></div><div class="cue" id="cu"></div><div class="tip" id="tp"></div></div></div>
 <div class="ctl"><button id="bk">Back</button><button class="p" id="pp">Pause</button><button id="sk">Skip</button></div></section>
@@ -129,12 +129,10 @@ function frame(s,t,ms){const v=s.vis,air=s.air,pd=n=>air?null:(s.thai?thai(PD[n]
  return{svg,chips,on}}
 
 const seg=(kind,lab,name,dur,vis,cue,tip='',o={})=>({kind,lab,name,dur,vis,cue,tip,...o}),J='jab',C='cross',c=(...m)=>({m}),loop=(...l)=>({l});
-const W='Warm-up',R=n=>'Round '+n+' of 5';
+const W='Warm-up',R=(n,k)=>'Round '+n+' ('+k+' of 3)';
 const RD=[['Jab, cross',c(J,C),'Slow first. Hands back to your face.','Coach: both pads face forward, chin height'],
 ['Jab, cross, hook',c(J,C,'hook'),'Turn your body into the hook.','Coach: turn the blue pad side-on for the hook'],
-['Jab, cross, hook, uppercut',c(J,C,'hook','upper'),'Small dip, then drive up.','Coach: red pad faces the floor for the uppercut'],
-['Jab, cross, kick',c(J,C,'kick'),'Back leg. Hit with your shin.','Coach: both kick pads together, tight to your body',{thai:1}],
-['Jab, cross, knee',c(J,C,'knee'),'Back knee. Hips forward.','Coach: both kick pads at belly height, angled down',{thai:1}]];
+['Jab, cross, kick',c(J,C,'kick'),'Back leg. Hit with your shin.','Coach: both kick pads together, tight to your body',{thai:1}]];
 const N=[seg('prep','Welcome','Say hi',60,{talk:1},'How are you feeling? Any niggles?'),
 seg('work',W,'Arm swings',30,loop('wide','hug'),'Open wide, then hug.','',{step:700}),
 seg('work',W,'Leg swings',30,loop('ls1','ls2'),'Hold something. Swap legs halfway.','',{step:700,half:'Swap legs'}),
@@ -143,16 +141,13 @@ seg('work',W,'Thread the needle',60,loop('tn1','tn2'),'Reach up, then under. Swa
 seg('work',W,'Squats',30,loop('stand','squat'),'Nice and slow. Chest up.','',{step:1300}),
 seg('work',W,'Punch the air',60,c(J,C),'Easy and loose. Breathe out each punch.','',{air:1}),
 seg('prep','Get ready','Wraps and gloves on',120,{gloves:1},'Quick sip of water.')];
-RD.forEach((r,i)=>{N.push(seg('work',R(i+1),r[0],120,r[1],r[2],r[3],r[4]||{}));const n=RD[i+1];
- N.push(n?seg('rest','Rest','Next: '+n[0].toLowerCase(),60,n[1],i==2?'Coach: swap to kick pads now':'Shake it out. Sip of water.','',{...(n[4]||{}),pre:1}):seg('rest','Rest','Next: last one!',60,{count:1},'Shake it out. Sip of water.','',{pre:1}))});
-N.push(seg('work','Last one','1 to 5 punches',120,{count:1},'1, pause. 2, pause. Up to 5, then again.','Coach: count out loud'),
-seg('cool','Cool down','Walk and breathe',120,loop('m1','m2'),'Gloves off. Slow breath out.','',{step:750}),
-seg('cool','Cool down','Chest stretch',60,loop('wide','hug'),'Open wide and hold. Then hug.','',{step:3500}),
-seg('cool','Cool down','Hip stretch',60,loop('hip','hip2'),'Back knee down, hips forward. Swap halfway.','',{step:2500,half:'Swap legs'}),
-seg('cool','Cool down','Hamstring stretch',60,loop('ham2','ham'),'Soft knees. Hang forward.','',{step:3000}),
-seg('cool','All done','High five!',60,{talk:1},'Great work today.'));
+/* 3 rounds, each done 3 times: 1:30 on, 0:45 off, 1:30 before a new round. Ends on the last hit at 28:00 */
+RD.forEach((r,i)=>{for(let k=1;k<=3;k++){N.push(seg('work',R(i+1,k),r[0],90,r[1],r[2],r[3],r[4]||{}));const n=RD[i+1];
+ if(k<3)N.push(seg('rest','Rest',r[0],45,r[1],'Shake it out. Sip of water.','',{...(r[4]||{}),pre:'Rest. Same again:'}));
+ else if(n)N.push(seg('rest','Rest',n[0],90,n[1],n[4]?'Coach: swap to kick pads now':'Shake it out. Sip of water.','',{...(n[4]||{}),pre:'Rest. New one next:'}))}});
 let TOTAL=0;N.forEach(s=>{s.at=TOTAL;TOTAL+=s.dur});
-const MV=[['Jab',c(J),'Front hand. Straight out, straight back.','Coach: your left pad faces them, chin height'],['Cross',c(C),'Back hand. Turn your hip, back heel lifts.','Coach: your right pad faces them, chin height'],['Hook',c('hook'),'Front hand. Bent arm, elbow up, around the side.','Coach: turn your left pad side-on to meet it'],['Uppercut',c('upper'),'Back hand. Small dip, then straight up.','Coach: your right pad faces the floor'],['Kick',c('kick'),'Back leg. Front foot turns out, hit with the shin.','Coach: both kick pads together on your left side, tight to you',{thai:1}],['Knee',c('knee'),'Back leg. Hips forward, knee up.','Coach: both kick pads at belly height, angled down',{thai:1}]].map(m=>({name:m[0],vis:m[1],cue:m[2],tip:m[3],...(m[4]||{})}));
+const END={...seg('cool','All done','High five!',0,{talk:1},'Great work today.'),at:TOTAL};
+const MV=[['Jab',c(J),'Front hand. Straight out, straight back.','Coach: your left pad faces them, chin height'],['Cross',c(C),'Back hand. Turn your hip, back heel lifts.','Coach: your right pad faces them, chin height'],['Hook',c('hook'),'Front hand. Bent arm, elbow up, around the side.','Coach: turn your left pad side-on to meet it'],['Kick',c('kick'),'Back leg. Front foot turns out, hit with the shin.','Coach: both kick pads together on your left side, tight to you',{thai:1}]].map(m=>({name:m[0],vis:m[1],cue:m[2],tip:m[3],...(m[4]||{})}));
 /* hand wraps: back of a right hand, fingers up */
 const B={loop:'M41 176L63 154 M62 180C95 185 135 205 160 236',wrist:'M82 262H158 M82 249H158 M82 236H158',kn:'M84 236L166 200 M72 198H168 M71 186H169 M70 174H170',f1:'M84 232L145 122',f2:'M84 232L121 118',f3:'M84 232L97 122',th:'M84 226L66 186 M41 176L63 154 M34 165L55 143',kn2:'M70 160H170 M70 148H170 M70 136H170',fin:'M166 164L84 238 M82 256H158 M82 243H158'};
 const WR=[['Loop your thumb',['loop'],'Fingers spread wide. Loop on the thumb, then across the back of the hand.','About 2 minutes a hand. Keep the wrap flat, no creases.'],
@@ -182,14 +177,14 @@ function start(){try{if(navigator.audioSession)navigator.audioSession.type='play
 function pause(){base=el();run=false;save(base);try{lock&&lock.release()}catch(e){}}
 function jump(t){base=Math.max(0,Math.min(TOTAL,t));t0=Date.now();last={i:-1};tick()}
 const set=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v};
-function tick(){if(cur!='live')return;const t=el(),done=t>=TOTAL,i=done?N.length-1:idx(t),s=N[i],into=t-s.at,left=done?0:Math.ceil(s.dur-into-.001);
+function tick(){if(cur!='live')return;const t=el(),done=t>=TOTAL,i=done?N.length-1:idx(t),s=done?END:N[i],into=t-s.at,left=done?0:Math.ceil(s.dur-into-.001);
  if(done&&run){pause();save(0);snd.done()}
  if(run){if(i!==last.i){last={i};s.kind=='work'?snd.start():i&&N[i-1].kind=='work'?snd.stop():snd.next();save(t)}
   if(s.half&&!last.h&&into>=s.dur/2){last.h=1;snd.swap()}
   if(left<=3&&left>0&&left!==last.s){last.s=left;snd.count()}
   if(Math.floor(t)%5==0&&last.v!==Math.floor(t)){last.v=Math.floor(t);save(t)}}
  document.body.className=s.kind;set('lab',s.lab);set('lft',done?'':Math.ceil((TOTAL-t)/60)+' min left');$('br').style.width=t/TOTAL*100+'%';
- const combo=s.vis.m;$('nm').style.display=combo&&!s.pre&&!s.air?'none':'';set('nm',s.pre?(s.vis.count?'Rest. Last one next':'Rest. Next up:'):s.name);set('ck',done?'Done':mm(left));$('ck').classList.toggle('end',left<=3&&!done);
+ const combo=s.vis.m;$('nm').style.display=combo&&!s.pre&&!s.air?'none':'';set('nm',s.pre||s.name);set('ck',done?'Done':mm(left));$('ck').classList.toggle('end',left<=3&&!done);
  set('cu',s.half&&into>=s.dur/2?s.half+' now.':s.cue);set('tp',s.tip);set('pp',run?'Pause':done?'Start again':'Go')}
 /* step screens */
 let mode='mv',si=0;
@@ -197,7 +192,7 @@ function step(){const L=mode=='mv'?MV:WR,m=L[si];$('sl').textContent=(mode=='mv'
  if(mode=='wr'){$('sv').setAttribute('viewBox','10 24 200 286');$('sv').innerHTML=hand(si)}}
 const VB={pad:'-44 34 196 188',one:'-78 32 156 180'};
 function put(svg,s,t,ms){const v=s.vis,p=(v.m&&!s.air)||v.count||v.talk;const vb=VB[p?'pad':'one'];if(svg.getAttribute('viewBox')!==vb)svg.setAttribute('viewBox',vb);const r=frame(s,t,ms);svg.innerHTML=r.svg;return r}
-let lf=0,ph='';function anim(ms){if(ms-lf>30){lf=ms;if(cur=='live'){const t=el(),s=N[t>=TOTAL?N.length-1:idx(t)],r=put($('st'),s,t-s.at,ms),h=r.chips.map((c,i)=>`<span class="chip ${i==r.on?'on '+c[1]:''}">${c[0]}</span>`).join('');if(h!==ph){ph=h;$('ch').innerHTML=h}}
+let lf=0,ph='';function anim(ms){if(ms-lf>30){lf=ms;if(cur=='live'){const t=el(),s=t>=TOTAL?END:N[idx(t)],r=put($('st'),s,t-s.at,ms),h=r.chips.map((c,i)=>`<span class="chip ${i==r.on?'on '+c[1]:''}">${c[0]}</span>`).join('');if(h!==ph){ph=h;$('ch').innerHTML=h}}
  else if(cur=='step'&&mode=='mv')put($('sv'),MV[si],0,ms)}requestAnimationFrame(anim)}
 $('hero').innerHTML=draw(H.cross,PD.cross,HIT.cross,true,false);
 $('bGo').onclick=()=>{base=load();show('live');start();tick()};$('bMv').onclick=()=>{mode='mv';si=0;show('step');step()};$('bWr').onclick=()=>{mode='wr';si=0;show('step');step()};
@@ -208,5 +203,5 @@ $('sw').onclick=()=>{show('vid');if(!$('vid').querySelector('iframe')){const f=d
 $('xv').onclick=()=>{$('vid').querySelector('iframe')?.remove();show('step')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&run){awake();ac&&ac.resume()}});
 if('serviceWorker'in navigator&&isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
-show('home');setInterval(tick,100);requestAnimationFrame(anim);if(TOTAL!==1800)console.error('TOTAL '+TOTAL);
+show('home');setInterval(tick,100);requestAnimationFrame(anim);if(TOTAL!==1680)console.error('TOTAL '+TOTAL);
 </script></body></html>
